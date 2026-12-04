@@ -39,7 +39,7 @@ export function parseCsv(text: string, maxRows = 1000): ParsedCsv {
   } else {
     start = 0;
     colIdx = Array.from({ length: 30 }, (_, i) => i);
-    warnings.push('Aucun en-tête détecté : les 30 premières colonnes ont été utilisées dans l’ordre du jeu WDBC.');
+    warnings.push('Aucun en-tête détecté : les 30 premières colonnes ont été utilisées dans l’ordre habituel.');
   }
   const rows: ParsedCsv['rows'] = [];
   for (let li = start; li < lines.length; li++) {

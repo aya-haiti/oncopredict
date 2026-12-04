@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Play, RotateCcw, Lightbulb, ArrowRight, Upload, Download, FileSpreadsheet, MousePointerClick } from 'lucide-react';
 import project from '../data/project.json';
 import { PageHead, Notice, Disclosure, Tabs, ClassBadge, Spinner } from '../components/ui';
-import { ComponentsDetail, ProbabilitiesBlock, resultSentence } from '../components/ResultPanel';
+import { ProbabilitiesBlock, resultSentence, confidenceLabel } from '../components/ResultPanel';
 import { FEATURE_INFO, GROUPS } from '../content/features';
 import { EXAMPLES, Source, useApp } from '../state';
 import { FEATURES, predict } from '../lib/model';
@@ -17,15 +17,15 @@ export default function PredictionPage() {
   const mode = params.get('mode') === 'csv' ? 'csv' : 'single';
   return (
     <>
-      <PageHead crumbs={[{ label: 'Prédiction' }]} eyebrow="Démonstration" title="Tester le modèle de prédiction"
-        lead="Choisissez des données, lancez l’analyse puis consultez le résultat. Les calculs sont effectués dans votre navigateur : aucune donnée n’est transmise à un serveur." />
+      <PageHead crumbs={[{ label: 'Faire une analyse' }]} eyebrow="Démonstration" title="Faire une analyse"
+        lead="Choisissez un cas, lancez l’analyse et découvrez le résultat. Tout se passe sur votre appareil : aucune donnée n’est envoyée ni conservée." />
       <section className="section" style={{ paddingTop: 40 }}>
         <div className="container">
           <Tabs label="Mode d’analyse" value={mode}
             onChange={(v) => setParams(v === 'csv' ? { mode: 'csv' } : {}, { replace: true })}
             tabs={[
-              { id: 'single', label: <><MousePointerClick size={18} aria-hidden="true" /> Prédiction individuelle</> },
-              { id: 'csv', label: <><FileSpreadsheet size={18} aria-hidden="true" /> Analyse multiple (CSV)</> },
+              { id: 'single', label: <><MousePointerClick size={18} aria-hidden="true" /> Analyser un cas</> },
+              { id: 'csv', label: <><FileSpreadsheet size={18} aria-hidden="true" /> Analyser plusieurs cas</> },
             ]} />
           <div role="tabpanel" id={`panel-${mode}`} aria-labelledby={`tab-${mode}`}>
             {mode === 'single' ? <Single /> : <Batch />}
@@ -106,7 +106,7 @@ function Single() {
   return (
     <div ref={topRef} style={{ scrollMarginTop: 24 }}>
       <ol className="stepper" aria-label="Progression">
-        {['Choisir les données', 'Lancer l’analyse', 'Consulter les résultats'].map((l, i) => {
+        {['Choisir un cas', 'Lancer l’analyse', 'Lire le résultat'].map((l, i) => {
           const n = i + 1;
           const cls = n < step ? 'done' : n === step ? 'current' : '';
           return <li key={l} className={cls} aria-current={n === step ? 'step' : undefined}><span className="dot">{n}</span><span className="label">{l}</span></li>;
@@ -117,13 +117,13 @@ function Single() {
         <section className="card" aria-labelledby="etape1">
           <span className="eyebrow">Étape 1 sur 3</span>
           <fieldset className="fieldset">
-            <legend className="legend" id="etape1"><h2 style={{ fontSize: '1.3rem', margin: 0 }}>Choisir les données</h2></legend>
-            <p className="muted small" style={{ marginTop: 4 }}>Les exemples proviennent du jeu de test public : le modèle ne les a pas vus pendant son entraînement.</p>
+            <legend className="legend" id="etape1"><h2 style={{ fontSize: '1.3rem', margin: 0 }}>Choisir un cas</h2></legend>
+            <p className="muted small" style={{ marginTop: 4 }}>Les exemples sont des cas réels, publics et anonymisés, que l’outil n’a jamais rencontrés pendant son apprentissage.</p>
             <div className="radio-cards">
               {([
-                ['benigne', 'Exemple de classe bénigne', `Observation n° ${EXAMPLES.benigne.datasetIndex} du jeu WDBC`],
-                ['maligne', 'Exemple de classe maligne', `Observation n° ${EXAMPLES.maligne.datasetIndex} du jeu WDBC`],
-                ['custom', 'Données personnalisées', 'Modifier librement les 30 mesures'],
+                ['benigne', 'Exemple de classe bénigne', 'Cas réel anonymisé, tumeur bénigne'],
+                ['maligne', 'Exemple de classe maligne', 'Cas réel anonymisé, tumeur maligne'],
+                ['custom', 'Données personnalisées', 'Ajuster vous-même les mesures'],
               ] as [Source, string, string][]).map(([id, t, s]) => (
                 <label key={id} className={`radio-card${source === id ? ' checked' : ''}`}>
                   <input type="radio" name="source" value={id} checked={source === id} onChange={() => choose(id)} />
@@ -152,7 +152,7 @@ function Single() {
           {nOut > 0 && !formError && (
             <div style={{ marginBottom: 16 }}>
               <Notice tone="warning" title="Valeurs inhabituelles">
-                <p>{nOut} mesure(s) se situent en dehors de l’intervalle observé dans le jeu de données. La prédiction reste calculable, mais elle est moins fiable.</p>
+                <p>{nOut} mesure(s) sortent des valeurs habituellement observées. L’analyse reste possible, mais le résultat sera moins fiable.</p>
               </Notice>
             </div>
           )}
@@ -171,26 +171,25 @@ function Single() {
             <div className="stack" aria-live="polite">
               <div className="result-head">
                 <div>
-                  <div className="small muted">Classe prédite par le modèle</div>
-                  <p className={`result-class ${p.classe}`}>{p.classe === 'maligne' ? 'Maligne' : 'Bénigne'}</p>
+                  <div className="small muted">Résultat de l’analyse</div>
+                  <p className={`result-class ${p.classe}`}>Profil {p.classe === 'maligne' ? 'malin' : 'bénin'}</p>
+                  <span className="badge badge--neutral" style={{ marginTop: 8 }}>{confidenceLabel(p)}</span>
                 </div>
                 {ex && (
                   <dl className="kv" style={{ background: 'var(--bg-alt)', padding: '12px 16px', border: '1px solid var(--line)', borderRadius: 4 }}>
-                    <dt>Classe réelle</dt><dd><ClassBadge classe={ex.trueClass} /></dd>
-                    <dt>Source</dt><dd>WDBC, n° {ex.datasetIndex}</dd>
+                    <dt>Diagnostic réel du cas</dt><dd><ClassBadge classe={ex.trueClass} /></dd>
                   </dl>
                 )}
               </div>
               <div className="split">
                 <ProbabilitiesBlock p={p} />
                 <div>
-                  <h3 style={{ fontSize: '1rem' }}>Explication du résultat</h3>
+                  <h3 style={{ fontSize: '1rem' }}>Ce que signifie ce résultat</h3>
                   <p style={{ fontSize: '.95rem' }}>{resultSentence(p)}</p>
                 </div>
               </div>
-              <ComponentsDetail p={p} />
-              <Notice tone="warning" title="Prédiction expérimentale">
-                <p>Ce résultat est produit par un modèle d’apprentissage automatique à des fins pédagogiques. Il ne s’agit pas d’un diagnostic médical.</p>
+              <Notice tone="warning" title="Ceci n’est pas un diagnostic">
+                <p>Ce résultat est une estimation pédagogique produite par une intelligence artificielle. Seul un professionnel de santé peut poser un diagnostic.</p>
               </Notice>
               <div className="btn-row">
                 <button type="button" className="btn btn--primary" onClick={() => navigate('/explicabilite')}>
@@ -212,8 +211,8 @@ function ParamsEditor({ vals, errors, outOfRange, onChange, onReset, defaultOpen
   return (
     <Disclosure title="Consulter et modifier les paramètres (30 mesures)" defaultOpen={defaultOpen}>
       <p className="small muted">
-        Chaque mesure décrit les noyaux cellulaires visibles sur une image de cytoponction. Elle est déclinée en trois statistiques :
-        valeur moyenne, erreur standard et valeur extrême. Les intervalles indiqués sont ceux observés dans le jeu de données.
+        Chaque mesure décrit le noyau des cellules observées au microscope. Elle est donnée sous trois formes :
+        valeur moyenne, variabilité et valeur la plus élevée. Les intervalles indiqués correspondent aux cas étudiés.
       </p>
       {GROUPS.map((g, gi) => (
         <div key={g.key}>
@@ -229,7 +228,7 @@ function ParamsEditor({ vals, errors, outOfRange, onChange, onReset, defaultOpen
                     aria-invalid={!!errors[f.index]} aria-describedby={`${id}-h${errors[f.index] ? ` ${id}-e` : ''}`}
                     onChange={(e) => onChange(f.index, e.target.value)} />
                   {errors[f.index] && <div className="field-error" id={`${id}-e`}>{errors[f.index]}</div>}
-                  {!errors[f.index] && outOfRange[f.index] && <div className="field-error" style={{ color: 'var(--amber)' }}>Hors de l’intervalle observé.</div>}
+                  {!errors[f.index] && outOfRange[f.index] && <div className="field-error" style={{ color: 'var(--amber)' }}>Valeur inhabituelle.</div>}
                 </div>
               );
             })}
@@ -311,12 +310,11 @@ function Batch() {
       <section className="card" aria-labelledby="b1">
         <span className="eyebrow">Étape 1</span>
         <h2 id="b1" style={{ fontSize: '1.3rem' }}>Préparer le fichier</h2>
-        <p className="muted">Le fichier doit contenir une ligne par observation et les 30 mesures du jeu WDBC, avec les en-têtes d’origine
-          (par exemple <code>mean radius</code>, <code>worst area</code>). Une colonne <code>id</code> et une colonne <code>diagnostic_reel</code> sont facultatives.</p>
+        <p className="muted">Le fichier contient une ligne par cas et les 30 mesures des cellules. Le plus simple est de partir du fichier d’exemple et d’y remplacer les valeurs.</p>
         <button type="button" className="btn btn--secondary" onClick={() => download('oncopredict-exemple.csv', sampleCsv())}>
           <Download size={18} aria-hidden="true" /> Télécharger le fichier CSV d’exemple
         </button>
-        <p className="small muted" style={{ marginTop: 12, marginBottom: 0 }}>Le fichier d’exemple contient 25 observations publiques du jeu de test WDBC.</p>
+        <p className="small muted" style={{ marginTop: 12, marginBottom: 0 }}>Le fichier d’exemple contient 25 cas réels, publics et anonymisés.</p>
       </section>
 
       <section className="card" aria-labelledby="b2">
@@ -331,7 +329,7 @@ function Batch() {
           <input ref={inputRef} id="csv-input" type="file" accept=".csv,text/csv" className="sr-only"
             onChange={(e) => { setFile(e.target.files?.[0] ?? null); setError(''); setRows(null); }} />
           <p className="small muted" style={{ margin: '12px 0 0' }} aria-live="polite">
-            {file ? <>Fichier sélectionné : <strong style={{ color: 'var(--ink)' }}>{file.name}</strong></> : 'Format accepté : .csv (séparateur virgule ou point-virgule), 5 Mo maximum.'}
+            {file ? <>Fichier sélectionné : <strong style={{ color: 'var(--ink)' }}>{file.name}</strong></> : 'Format accepté : fichier .csv, 5 Mo maximum.'}
           </p>
         </div>
         {error && <div style={{ marginTop: 16 }}><Notice tone="error" title="Analyse impossible" role="alert"><p>{error}</p></Notice></div>}
@@ -350,18 +348,18 @@ function Batch() {
           </div>
           {warnings.map((w) => <div key={w} style={{ marginBottom: 12 }}><Notice tone="warning"><p>{w}</p></Notice></div>)}
           <div className="grid grid-4" style={{ marginBottom: 24 }}>
-            <div className="stat"><div className="stat-value">{rows.length}</div><div className="stat-label">observations analysées</div></div>
-            <div className="stat" style={{ borderLeftColor: 'var(--red)' }}><div className="stat-value">{nM}</div><div className="stat-label">prédites malignes</div></div>
-            <div className="stat stat--green"><div className="stat-value">{rows.length - nM}</div><div className="stat-label">prédites bénignes</div></div>
-            {withTruth.length > 0 && <div className="stat"><div className="stat-value">{correct}/{withTruth.length}</div><div className="stat-label">concordances avec la classe réelle</div></div>}
+            <div className="stat"><div className="stat-value">{rows.length}</div><div className="stat-label">cas analysés</div></div>
+            <div className="stat" style={{ borderLeftColor: 'var(--red)' }}><div className="stat-value">{nM}</div><div className="stat-label">profils malins</div></div>
+            <div className="stat stat--green"><div className="stat-value">{rows.length - nM}</div><div className="stat-label">profils bénins</div></div>
+            {withTruth.length > 0 && <div className="stat"><div className="stat-value">{correct}/{withTruth.length}</div><div className="stat-label">résultats conformes au diagnostic réel</div></div>}
           </div>
           <div className="table-wrap" style={{ maxHeight: 520, overflowY: 'auto' }}>
             <table>
-              <caption className="sr-only">Prédictions par observation</caption>
+              <caption className="sr-only">Résultat par cas</caption>
               <thead><tr>
-                <th scope="col">Identifiant</th><th scope="col">Classe prédite</th>
+                <th scope="col">Identifiant</th><th scope="col">Résultat</th>
                 <th scope="col" className="num">P(maligne)</th><th scope="col" className="num">P(bénigne)</th>
-                {withTruth.length > 0 && <th scope="col">Classe réelle</th>}
+                {withTruth.length > 0 && <th scope="col">Diagnostic réel</th>}
               </tr></thead>
               <tbody>
                 {rows.map((r, i) => (
@@ -375,8 +373,8 @@ function Batch() {
               </tbody>
             </table>
           </div>
-          <p className="chart-note">Prédictions expérimentales, sans valeur de diagnostic médical. Pour comprendre une observation en détail, utilisez la
-            {' '}<Link to="/prediction">prédiction individuelle</Link> puis la page <Link to="/explicabilite">Explicabilité <ArrowRight size={12} aria-hidden="true" /></Link>.</p>
+          <p className="chart-note">Estimations pédagogiques, sans valeur de diagnostic. Pour comprendre un cas en détail, analysez-le seul puis ouvrez
+            {' '}<Link to="/explicabilite">Comprendre le résultat <ArrowRight size={12} aria-hidden="true" /></Link>.</p>
         </section>
       )}
     </div>

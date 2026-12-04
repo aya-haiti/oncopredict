@@ -1,27 +1,32 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, MousePointerClick, FileSpreadsheet, Lightbulb, ChartColumn, Database, ListChecks, Play, FileText, SearchCheck } from 'lucide-react';
+import { ArrowRight, MousePointerClick, FileSpreadsheet, Lightbulb, ShieldCheck, Microscope, ListChecks, Play, FileText, SearchCheck, Lock, Eye, HeartHandshake, Stethoscope } from 'lucide-react';
 import project from '../data/project.json';
 import { CellIllustration } from '../components/Brand';
-import { Notice } from '../components/ui';
 import { pct } from '../lib/format';
 
 const perf = (project as any).performance;
-const best = Math.max(...perf.models.map((m: any) => m.accuracy));
-const bestNames = perf.models.filter((m: any) => m.accuracy === best).map((m: any) => m.name);
+const deployed = perf.models.find((m: any) => m.name === 'Voting Ensemble');
+const correct = deployed.confusion[0][0] + deployed.confusion[1][1];
 
 const FEATURES = [
-  { icon: MousePointerClick, title: 'Prédiction individuelle', text: 'Tester le modèle de classification à partir de données d’exemple, puis consulter la classe prédite et les probabilités estimées.', to: '/prediction', cta: 'Lancer une prédiction' },
-  { icon: FileSpreadsheet, title: 'Prédiction multiple', text: 'Analyser plusieurs observations simultanément à partir d’un fichier CSV, puis télécharger les résultats.', to: '/prediction?mode=csv', cta: 'Importer un fichier CSV' },
-  { icon: Lightbulb, title: 'Explicabilité des prédictions', text: 'Comprendre les variables qui influencent chaque décision du modèle grâce aux méthodes SHAP et LIME.', to: '/explicabilite', cta: 'Comprendre une prédiction' },
-  { icon: ChartColumn, title: 'Comparaison des modèles', text: 'Consulter l’exactitude, le F1, la précision, le rappel et les matrices de confusion des modèles étudiés.', to: '/performances', cta: 'Voir les performances' },
-  { icon: Database, title: 'Exploration des données', text: 'Découvrir les caractéristiques du jeu de données et les variables les plus liées au diagnostic.', to: '/donnees', cta: 'Explorer les données' },
+  { icon: MousePointerClick, title: 'Analyser un cas', text: 'Choisissez un exemple réel et anonymisé, ou ajustez les mesures, puis obtenez un résultat en quelques secondes.', to: '/prediction', cta: 'Faire une analyse' },
+  { icon: Lightbulb, title: 'Comprendre le résultat', text: 'Découvrez, en langage clair, les caractéristiques des cellules qui ont le plus pesé dans le résultat.', to: '/explicabilite', cta: 'Comprendre un résultat' },
+  { icon: Microscope, title: 'Découvrir les mesures', text: 'Taille, forme, régularité du contour : apprenez ce que décrit chaque mesure et ce qui distingue les cellules.', to: '/donnees', cta: 'Explorer les mesures' },
+  { icon: ShieldCheck, title: 'Connaître la fiabilité', text: 'Voyez, sur des cas jamais rencontrés par l’outil, combien ont été correctement reconnus.', to: '/performances', cta: 'Voir la fiabilité' },
+  { icon: FileSpreadsheet, title: 'Analyser plusieurs cas', text: 'Importez un fichier contenant plusieurs observations et obtenez un résultat pour chacune.', to: '/prediction?mode=csv', cta: 'Importer un fichier' },
 ];
 
 const STEPS = [
-  { icon: ListChecks, title: 'Choisir un exemple de données', text: 'Sélectionnez une observation bénigne ou maligne du jeu public, ou personnalisez les mesures.' },
-  { icon: Play, title: 'Lancer la prédiction', text: 'Le modèle d’ensemble analyse les 30 mesures en quelques instants, directement dans votre navigateur.' },
-  { icon: FileText, title: 'Consulter les résultats', text: 'Retrouvez la classe prédite, les probabilités estimées et une explication du résultat.' },
-  { icon: SearchCheck, title: 'Comprendre les facteurs influents', text: 'Identifiez les variables qui ont le plus pesé dans la prédiction et dans quel sens.' },
+  { icon: ListChecks, title: 'Choisir un cas', text: 'Sélectionnez un exemple bénin ou malin issu de données publiques, ou personnalisez les mesures.' },
+  { icon: Play, title: 'Lancer l’analyse', text: 'L’outil examine les 30 mesures des cellules, directement sur votre appareil.' },
+  { icon: FileText, title: 'Lire le résultat', text: 'Le résultat s’accompagne d’un niveau de confiance et d’une explication simple.' },
+  { icon: SearchCheck, title: 'Comprendre pourquoi', text: 'Identifiez les caractéristiques qui ont orienté le résultat, et dans quel sens.' },
+];
+
+const PLEDGES = [
+  { icon: Lock, title: 'Confidentialité', text: 'Les calculs se font dans votre navigateur. Aucune donnée saisie n’est envoyée ni conservée.' },
+  { icon: Eye, title: 'Transparence', text: 'Chaque résultat est expliqué : vous voyez ce qui l’a influencé, sans boîte noire.' },
+  { icon: HeartHandshake, title: 'Prudence', text: 'OncoPredict est un outil pédagogique. Il ne pose pas de diagnostic et ne remplace pas un médecin.' },
 ];
 
 export default function Home() {
@@ -30,11 +35,11 @@ export default function Home() {
       <section className="hero" aria-labelledby="hero-title">
         <div className="container hero-grid">
           <div>
-            <span className="eyebrow">Projet académique en intelligence artificielle</span>
+            <span className="eyebrow">Intelligence artificielle et santé</span>
             <h1 id="hero-title">L’intelligence artificielle au service de la compréhension des données médicales</h1>
             <p className="lead">
-              OncoPredict est une plateforme académique permettant d’explorer la classification du cancer du sein à l’aide du
-              Machine Learning et de comprendre les facteurs qui influencent les prédictions des modèles.
+              OncoPredict vous aide à comprendre comment une intelligence artificielle distingue, à partir de mesures cellulaires,
+              une tumeur du sein bénigne d’une tumeur maligne, et surtout pourquoi elle arrive à ce résultat.
             </p>
             <div className="btn-row">
               <Link to="/prediction" className="btn btn--primary">Tester la plateforme <ArrowRight size={18} aria-hidden="true" /></Link>
@@ -44,8 +49,7 @@ export default function Home() {
           <figure className="hero-figure" style={{ margin: 0 }}>
             <CellIllustration />
             <figcaption>
-              Les 30 variables décrivent la forme et la texture des noyaux cellulaires observés sur des images numérisées
-              de prélèvements par cytoponction à l’aiguille fine.
+              Chaque analyse repose sur 30 mesures du noyau des cellules, observées au microscope après un prélèvement à l’aiguille fine.
             </figcaption>
           </figure>
         </div>
@@ -54,16 +58,15 @@ export default function Home() {
       <section className="section" aria-labelledby="chiffres">
         <div className="container">
           <div className="section-head">
-            <span className="eyebrow">Repères</span>
-            <h2 id="chiffres">Le projet en quelques chiffres</h2>
-            <p>Données publiques Breast Cancer Wisconsin (Diagnostic). Les valeurs ci-dessous sont issues des fichiers du projet et ont été recalculées pour vérification.</p>
+            <span className="eyebrow">En quelques chiffres</span>
+            <h2 id="chiffres">Un outil construit sur des données réelles</h2>
+            <p>OncoPredict a appris à partir de prélèvements réels, publics et entièrement anonymisés.</p>
           </div>
-          <div className="grid grid-4">
-            <div className="stat"><div className="stat-value">569</div><div className="stat-label">observations</div><div className="stat-note">212 malignes, 357 bénignes</div></div>
-            <div className="stat"><div className="stat-value">30</div><div className="stat-label">variables étudiées</div><div className="stat-note">10 mesures × 3 statistiques</div></div>
-            <div className="stat"><div className="stat-value">6</div><div className="stat-label">modèles comparés</div><div className="stat-note">dont un modèle d’ensemble par vote</div></div>
-            <div className="stat stat--green"><div className="stat-value">{pct(best, 2)}</div><div className="stat-label">exactitude du meilleur modèle</div>
-              <div className="stat-note">{bestNames.join(' et ')}, sur {perf.testSize} observations de test</div></div>
+          <div className="grid grid-3">
+            <div className="stat"><div className="stat-value">569</div><div className="stat-label">cas étudiés</div><div className="stat-note">212 tumeurs malignes et 357 bénignes</div></div>
+            <div className="stat"><div className="stat-value">30</div><div className="stat-label">mesures par cas</div><div className="stat-note">taille, forme et texture des noyaux cellulaires</div></div>
+            <div className="stat stat--green"><div className="stat-value">{pct(deployed.accuracy, 1)}</div><div className="stat-label">de cas correctement reconnus</div>
+              <div className="stat-note">{correct} sur {perf.testSize} cas que l’outil n’avait jamais vus</div></div>
           </div>
         </div>
       </section>
@@ -71,9 +74,9 @@ export default function Home() {
       <section className="section section--alt" aria-labelledby="fonctionnalites">
         <div className="container">
           <div className="section-head">
-            <span className="eyebrow">Fonctionnalités</span>
-            <h2 id="fonctionnalites">Ce que permet la plateforme</h2>
-            <p>Chaque fonctionnalité est accessible sans connaissance préalable en intelligence artificielle.</p>
+            <span className="eyebrow">Ce que vous pouvez faire</span>
+            <h2 id="fonctionnalites">Explorer, analyser, comprendre</h2>
+            <p>Aucune connaissance en intelligence artificielle n’est nécessaire.</p>
           </div>
           <div className="grid grid-3">
             {FEATURES.map((f) => (
@@ -84,6 +87,11 @@ export default function Home() {
                 <span className="card-foot">{f.cta} <ArrowRight size={16} aria-hidden="true" /></span>
               </Link>
             ))}
+            <div className="card" style={{ background: 'var(--blue)', borderColor: 'var(--blue)', color: '#fff', display: 'flex', flexDirection: 'column' }}>
+              <span className="card-icon" aria-hidden="true" style={{ background: 'rgba(255,255,255,.12)', color: '#fff' }}><Stethoscope size={22} /></span>
+              <span className="card-title" style={{ color: '#fff' }}>Un doute sur votre santé ?</span>
+              <p style={{ fontSize: '.95rem', color: 'rgba(255,255,255,.82)' }}>Seul un professionnel de santé peut poser un diagnostic, à partir d’un examen clinique, d’imagerie et d’analyses. N’hésitez pas à consulter.</p>
+            </div>
           </div>
         </div>
       </section>
@@ -93,7 +101,7 @@ export default function Home() {
           <div className="section-head">
             <span className="eyebrow">Mode d’emploi</span>
             <h2 id="utilisation">Comment utiliser OncoPredict ?</h2>
-            <p>Quatre étapes suffisent pour obtenir une prédiction et comprendre ce qui l’a déterminée.</p>
+            <p>Quatre étapes suffisent pour obtenir un résultat et comprendre ce qui l’a déterminé.</p>
           </div>
           <ol className="steps">
             {STEPS.map((s, i) => (
@@ -108,12 +116,20 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section--tight" style={{ paddingBottom: 56 }}>
+      <section className="section band-rose" aria-labelledby="engagements">
         <div className="container">
-          <Notice title="Avertissement">
-            <p>OncoPredict est un projet pédagogique. Les résultats sont des prédictions expérimentales produites par un modèle statistique :
-              ils ne constituent pas un diagnostic médical et ne doivent pas être utilisés pour une décision clinique.</p>
-          </Notice>
+          <div className="section-head">
+            <span className="eyebrow">Nos engagements</span>
+            <h2 id="engagements">Un outil pensé pour inspirer confiance</h2>
+          </div>
+          <div className="grid grid-3">
+            {PLEDGES.map((p) => (
+              <div key={p.title} className="pledge">
+                <span className="card-icon" aria-hidden="true" style={{ background: '#fff' }}><p.icon size={22} /></span>
+                <div><h3>{p.title}</h3><p>{p.text}</p></div>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
     </>
