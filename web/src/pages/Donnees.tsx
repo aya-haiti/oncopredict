@@ -1,98 +1,108 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Syringe, Microscope, ScanLine, Ruler } from 'lucide-react';
 import project from '../data/project.json';
 import { PageHead, Notice } from '../components/ui';
-import { HBarList, Histogram } from '../components/Charts';
-import { FEATURE_INFO, GROUPS, BASES, labelOf } from '../content/features';
-import { num, pct, smart } from '../lib/format';
+import { BASES, GROUPS } from '../content/features';
+import { pct, smart, num } from '../lib/format';
 
 const eda = (project as any).eda;
 
+const JOURNEY = [
+  { icon: Syringe, t: 'Le prélèvement', d: 'Une fine aiguille prélève quelques cellules de la masse détectée dans le sein : c’est la cytoponction.' },
+  { icon: Microscope, t: 'L’observation', d: 'Les cellules sont étalées sur une lame et observées au microscope.' },
+  { icon: ScanLine, t: 'La numérisation', d: 'L’image est numérisée et le contour de chaque noyau cellulaire est tracé.' },
+  { icon: Ruler, t: 'Les mesures', d: 'Dix caractéristiques sont calculées pour chaque noyau : taille, forme, texture, régularité…' },
+];
+
+function sentence(b: number, m: number): string {
+  const r = m / b;
+  if (Math.abs(r - 1) < 0.03) return 'Quasiment identique dans les deux groupes : cette mesure, seule, distingue mal les cas.';
+  if (r >= 1.9) return `En moyenne ${num(r, 1)} fois plus élevée chez les tumeurs malignes.`;
+  return `En moyenne ${Math.round((r - 1) * 100)} % plus élevée chez les tumeurs malignes.`;
+}
+
 export default function Donnees() {
-  const corr = Object.entries(eda.correlations as Record<string, number>)
-    .map(([n, v]) => ({ j: FEATURE_INFO.findIndex((f) => f.name === n), v })).sort((a, b) => b.v - a.v);
-  const [feat, setFeat] = useState<number>(corr[0].j);
-  const fd = eda.features[feat];
   const pM = eda.maligne / eda.total;
+  const rows = BASES.map((b, i) => ({ b, f: eda.features[i] })).sort((x, y) => (y.f.maligne.mean / y.f.benigne.mean) - (x.f.maligne.mean / x.f.benigne.mean));
 
   return (
     <>
-      <PageHead crumbs={[{ label: 'Exploration des données' }]} eyebrow="Analyse exploratoire" title="Exploration des données"
-        lead="Le jeu Breast Cancer Wisconsin (Diagnostic) décrit 569 prélèvements par cytoponction à l’aiguille fine, chacun caractérisé par 30 mesures calculées sur une image numérisée." />
-      <section className="section" style={{ paddingTop: 40 }}>
-        <div className="container stack">
-          <div className="grid grid-2">
-            <section className="card" aria-labelledby="rep">
-              <h2 id="rep" style={{ fontSize: '1.3rem' }}>Répartition des classes</h2>
-              <div className="prob-bar" style={{ height: 28, margin: '16px 0 8px' }} role="img" aria-label={`${eda.maligne} malignes (${pct(pM)}), ${eda.benigne} bénignes (${pct(1 - pM)})`}>
-                <div style={{ width: `${pM * 100}%`, background: '#b3261e' }} />
-                <div style={{ width: `${(1 - pM) * 100}%`, background: '#18753c' }} />
-              </div>
-              <div className="legend-row">
-                <span><span className="legend-dot" style={{ background: '#b3261e' }} />Malignes : <strong style={{ color: 'var(--ink)' }}>{eda.maligne}</strong> ({pct(pM)})</span>
-                <span><span className="legend-dot" style={{ background: '#18753c' }} />Bénignes : <strong style={{ color: 'var(--ink)' }}>{eda.benigne}</strong> ({pct(1 - pM)})</span>
-              </div>
-              <p className="small muted" style={{ marginTop: 16, marginBottom: 0 }}>Le jeu est modérément déséquilibré : la proportion de cas bénins est conservée dans les jeux d’entraînement et de test grâce à un découpage stratifié.</p>
-            </section>
-            <section className="card" aria-labelledby="struct">
-              <h2 id="struct" style={{ fontSize: '1.3rem' }}>Structure des 30 variables</h2>
-              <p className="small muted">Dix mesures du noyau cellulaire, chacune résumée par trois statistiques :</p>
-              <ul className="small" style={{ paddingLeft: '1.2em', marginBottom: 12 }}>
-                {GROUPS.map((g) => <li key={g.key}><strong>{g.label}</strong> — {g.description}</li>)}
-              </ul>
-              <ul className="tag-list">{BASES.map((b) => <li key={b.key} className="badge badge--neutral" title={b.description}>{b.label}</li>)}</ul>
-            </section>
+      <PageHead crumbs={[{ label: 'Les mesures' }]} eyebrow="Comprendre les données" title="Ce que l’outil observe"
+        lead="OncoPredict ne voit pas de radiographie : il lit des mesures précises réalisées sur le noyau des cellules. Voici d’où elles viennent et ce qu’elles révèlent." />
+
+      <section className="section" style={{ paddingTop: 48 }}>
+        <div className="container">
+          <div className="section-head">
+            <span className="eyebrow">Du prélèvement aux mesures</span>
+            <h2>D’où viennent les données ?</h2>
           </div>
+          <ol className="steps">
+            {JOURNEY.map((s, i) => (
+              <li key={s.t} className="step">
+                <div className="step-top"><span className="step-num" aria-hidden="true">{i + 1}</span><s.icon size={22} aria-hidden="true" /></div>
+                <h3 style={{ fontSize: '1.05rem' }}>{s.t}</h3>
+                <p className="muted" style={{ fontSize: '.925rem', marginBottom: 0 }}>{s.d}</p>
+              </li>
+            ))}
+          </ol>
+          <p className="muted small">Chaque caractéristique est ensuite résumée de trois façons : {GROUPS.map((g) => g.label.toLowerCase()).join(', ')}. Cela donne 30 mesures par cas.</p>
+        </div>
+      </section>
 
-          <section className="card" aria-labelledby="corr">
-            <h2 id="corr" style={{ fontSize: '1.3rem' }}>Variables les plus liées au diagnostic</h2>
-            <p className="muted small">Valeur absolue du coefficient de corrélation de Pearson entre chaque variable et le diagnostic (malin = 1), sur les 569 observations. Une corrélation n’implique pas de lien de causalité.</p>
-            <div className="split">
-              <HBarList ariaLabel="Corrélations, rangs 1 à 8" max={1} format={(v) => num(v, 2)} items={corr.slice(0, 8).map((c) => ({ label: labelOf(c.j), value: c.v }))} />
-              <HBarList ariaLabel="Corrélations, rangs 9 à 16" max={1} format={(v) => num(v, 2)} items={corr.slice(8, 16).map((c) => ({ label: labelOf(c.j), value: c.v }))} />
-            </div>
-          </section>
+      <section className="section section--alt" aria-labelledby="diff">
+        <div className="container">
+          <div className="section-head">
+            <span className="eyebrow">Ce qui distingue les cellules</span>
+            <h2 id="diff">Bénignes ou malignes : des différences visibles</h2>
+            <p>Valeurs moyennes observées sur les {eda.total} cas étudiés. Les cellules des tumeurs malignes ont tendance à avoir un noyau plus grand et un contour plus irrégulier.</p>
+          </div>
+          <div className="card">
+            {rows.map(({ b, f }) => {
+              const max = Math.max(f.maligne.mean, f.benigne.mean);
+              return (
+                <div key={b.key} className="compare-row">
+                  <div>
+                    <div style={{ fontWeight: 600, color: 'var(--ink)' }}>{b.label}</div>
+                    <div className="small muted" style={{ lineHeight: 1.4 }}>{b.description}</div>
+                  </div>
+                  <div>
+                    <div className="compare-bars" role="img" aria-label={`${b.label} : moyenne ${smart(f.maligne.mean)} chez les tumeurs malignes, ${smart(f.benigne.mean)} chez les bénignes`}>
+                      <div className="compare-bar"><span>Malignes</span><span className="track"><span className="fill" style={{ display: 'block', width: `${(f.maligne.mean / max) * 100}%`, background: 'var(--rose)' }} /></span><span className="v">{smart(f.maligne.mean)}</span></div>
+                      <div className="compare-bar"><span>Bénignes</span><span className="track"><span className="fill" style={{ display: 'block', width: `${(f.benigne.mean / max) * 100}%`, background: 'var(--green)' }} /></span><span className="v">{smart(f.benigne.mean)}</span></div>
+                    </div>
+                    <p className="small" style={{ margin: '6px 0 0', color: 'var(--ink)' }}>{sentence(f.benigne.mean, f.maligne.mean)}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <p className="chart-note">Ces moyennes décrivent des groupes, pas un cas individuel : une tumeur bénigne peut présenter un grand noyau, et inversement. C’est pourquoi l’outil combine les 30 mesures.</p>
+        </div>
+      </section>
 
-          <section className="card" aria-labelledby="dist">
-            <div className="card-head" style={{ flexWrap: 'wrap' }}>
-              <div>
-                <h2 id="dist" style={{ fontSize: '1.3rem' }}>Distribution d’une variable selon la classe</h2>
-                <p className="muted small" style={{ margin: 0 }}>{FEATURE_INFO[feat].base.description}</p>
-              </div>
-              <div className="field" style={{ minWidth: 280 }}>
-                <label htmlFor="feat-sel">Variable</label>
-                <select id="feat-sel" className="input" value={feat} onChange={(e) => setFeat(Number(e.target.value))} style={{ marginTop: 6 }}>
-                  {GROUPS.map((g, gi) => (
-                    <optgroup key={g.key} label={g.label}>
-                      {FEATURE_INFO.slice(gi * 10, gi * 10 + 10).map((f) => <option key={f.index} value={f.index}>{f.label}</option>)}
-                    </optgroup>
-                  ))}
-                </select>
-              </div>
+      <section className="section" aria-labelledby="rep">
+        <div className="container grid grid-2" style={{ alignItems: 'center' }}>
+          <div>
+            <span className="eyebrow">Les cas étudiés</span>
+            <h2 id="rep" style={{ fontSize: '1.5rem' }}>{eda.total} prélèvements réels et anonymisés</h2>
+            <p className="muted">Issus d’un hôpital universitaire du Wisconsin (États-Unis), ces cas sont mis à disposition publiquement pour la recherche et l’enseignement. Chaque cas est associé à son diagnostic final.</p>
+          </div>
+          <div className="card">
+            <div className="prob-bar" style={{ height: 22, marginBottom: 12 }} role="img" aria-label={`${eda.maligne} malignes (${pct(pM)}), ${eda.benigne} bénignes (${pct(1 - pM)})`}>
+              <div style={{ width: `${pM * 100}%`, background: 'var(--rose)' }} />
+              <div style={{ width: `${(1 - pM) * 100}%`, background: 'var(--green)' }} />
             </div>
-            <div className="split" style={{ alignItems: 'start' }}>
-              <Histogram edges={fd.hist.edges} a={fd.hist.maligne} b={fd.hist.benigne} labelA="Malignes" labelB="Bénignes"
-                ariaLabel={`Histogramme de ${labelOf(feat)} par classe`} />
-              <div className="table-wrap">
-                <table>
-                  <caption>{labelOf(feat)}</caption>
-                  <thead><tr><th scope="col">Statistique</th><th scope="col" className="num">Malignes</th><th scope="col" className="num">Bénignes</th></tr></thead>
-                  <tbody>
-                    <tr><th scope="row">Moyenne</th><td className="num">{smart(fd.maligne.mean)}</td><td className="num">{smart(fd.benigne.mean)}</td></tr>
-                    <tr><th scope="row">Médiane</th><td className="num">{smart(fd.maligne.median)}</td><td className="num">{smart(fd.benigne.median)}</td></tr>
-                    <tr><th scope="row">Écart-type</th><td className="num">{smart(fd.maligne.std)}</td><td className="num">{smart(fd.benigne.std)}</td></tr>
-                  </tbody>
-                </table>
-              </div>
+            <div className="legend-row">
+              <span><span className="legend-dot" style={{ background: 'var(--rose)' }} />Tumeurs malignes : <strong style={{ color: 'var(--ink)' }}>{eda.maligne}</strong> ({pct(pM, 0)})</span>
+              <span><span className="legend-dot" style={{ background: 'var(--green)' }} />Tumeurs bénignes : <strong style={{ color: 'var(--ink)' }}>{eda.benigne}</strong> ({pct(1 - pM, 0)})</span>
             </div>
-          </section>
-
-          <Notice title="Source des données">
-            <p>W. H. Wolberg, W. N. Street, O. L. Mangasarian, <em>Breast Cancer Wisconsin (Diagnostic)</em>, UCI Machine Learning Repository, 1995.
-              Données publiques et anonymisées, également distribuées avec scikit-learn.</p>
+          </div>
+        </div>
+        <div className="container" style={{ marginTop: 32 }}>
+          <Notice title="Source">
+            <p>W. H. Wolberg, W. N. Street et O. L. Mangasarian, <em>Breast Cancer Wisconsin (Diagnostic)</em>, Université du Wisconsin, 1995. Données publiques et anonymisées.</p>
           </Notice>
-          <p><Link to="/performances" className="link-arrow">Voir les performances des modèles <ArrowRight size={16} aria-hidden="true" /></Link></p>
+          <p style={{ marginTop: 24 }}><Link to="/prediction" className="link-arrow">Faire une analyse avec ces mesures <ArrowRight size={16} aria-hidden="true" /></Link></p>
         </div>
       </section>
     </>

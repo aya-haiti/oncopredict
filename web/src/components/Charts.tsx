@@ -1,6 +1,6 @@
 import { pct, pctP, num, signed } from '../lib/format';
 
-const BLUE = '#1b3a8a', RED = '#b3261e', GREEN = '#18753c', GRAY = '#8a8f99';
+const BLUE = '#2b2d5e', RED = '#b4466b', GREEN = '#2f7a5f', GRAY = '#8f8b94';
 
 /** Barre empilée P(maligne) / P(bénigne). */
 export function ProbabilityBar({ pMaligne }: { pMaligne: number }) {
@@ -133,8 +133,8 @@ export function RocChart({ series }: { series: { name: string; points: number[][
         aria-label={`Courbes ROC : ${series.map((s) => `${s.name}, AUC ${num(s.auc, 3)}`).join(' ; ')}`}>
         {[0, .25, .5, .75, 1].map((t) => (
           <g key={t}>
-            <line x1={x(0)} x2={x(1)} y1={y(t)} y2={y(t)} stroke="#e6e9ef" />
-            <line x1={x(t)} x2={x(t)} y1={y(0)} y2={y(1)} stroke="#e6e9ef" />
+            <line x1={x(0)} x2={x(1)} y1={y(t)} y2={y(t)} stroke="#ebe7e2" />
+            <line x1={x(t)} x2={x(t)} y1={y(0)} y2={y(1)} stroke="#ebe7e2" />
             <text x={x(0) - 6} y={y(t) + 4} fontSize="10" textAnchor="end" fill={GRAY}>{num(t, 2)}</text>
             <text x={x(t)} y={y(0) + 14} fontSize="10" textAnchor="middle" fill={GRAY}>{num(t, 2)}</text>
           </g>
@@ -144,9 +144,9 @@ export function RocChart({ series }: { series: { name: string; points: number[][
           <polyline key={s.name} fill="none" stroke={s.color} strokeWidth="2" strokeDasharray={s.dash}
             points={s.points.map((p) => `${x(p[0])},${y(p[1])}`).join(' ')} />
         ))}
-        <rect x={x(0)} y={y(1)} width={S} height={S} fill="none" stroke="#c3c7cf" />
-        <text x={x(.5)} y={S + pad + 12} fontSize="11" textAnchor="middle" fill="#5a5f6a">Taux de faux positifs</text>
-        <text transform={`translate(10 ${y(.5)}) rotate(-90)`} fontSize="11" textAnchor="middle" fill="#5a5f6a">Taux de vrais positifs</text>
+        <rect x={x(0)} y={y(1)} width={S} height={S} fill="none" stroke="#d6d0c9" />
+        <text x={x(.5)} y={S + pad + 12} fontSize="11" textAnchor="middle" fill="#66636e">Taux de faux positifs</text>
+        <text transform={`translate(10 ${y(.5)}) rotate(-90)`} fontSize="11" textAnchor="middle" fill="#66636e">Taux de vrais positifs</text>
       </svg>
       <div className="legend-row">
         {series.map((s) => <span key={s.name}><span className="legend-dot" style={{ background: s.color }} />{s.name} (AUC {num(s.auc, 3)})</span>)}
@@ -168,13 +168,13 @@ export function Histogram({ edges, a, b, labelA, labelB, ariaLabel }: {
       <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block' }} role="img" aria-label={ariaLabel}>
         {[0, .5, 1].map((t) => (
           <g key={t}>
-            <line x1={pl} x2={W} y1={yy(max * t)} y2={yy(max * t)} stroke="#e6e9ef" />
+            <line x1={pl} x2={W} y1={yy(max * t)} y2={yy(max * t)} stroke="#ebe7e2" />
             <text x={pl - 6} y={yy(max * t) + 4} fontSize="10" textAnchor="end" fill={GRAY}>{Math.round(max * t)}</text>
           </g>
         ))}
         {a.map((v, i) => <rect key={'a' + i} x={pl + i * bw + 1} y={yy(v)} width={bw - 2} height={H - pb - yy(v)} fill={RED} opacity=".55" />)}
         {b.map((v, i) => <rect key={'b' + i} x={pl + i * bw + 1} y={yy(v)} width={bw - 2} height={H - pb - yy(v)} fill={GREEN} opacity=".55" />)}
-        <line x1={pl} x2={W} y1={H - pb} y2={H - pb} stroke="#3a3a3a" />
+        <line x1={pl} x2={W} y1={H - pb} y2={H - pb} stroke="#55525c" />
         {[0, Math.floor(n / 2), n].map((i) => (
           <text key={i} x={pl + i * bw} y={H - 10} fontSize="10" textAnchor={i === 0 ? 'start' : i === n ? 'end' : 'middle'} fill={GRAY}>{num(edges[i], edges[i] >= 100 ? 0 : edges[i] >= 1 ? 2 : 3)}</text>
         ))}

@@ -1,6 +1,9 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, MemoryRouter, Route, Routes } from 'react-router-dom';
+
+// Aperçu hébergé (cadre isolé) : routeur en mémoire ; déploiement Vercel : URLs réelles.
+const Router = import.meta.env.VITE_ROUTER === 'memory' ? MemoryRouter : BrowserRouter;
 import '@fontsource-variable/inter';
 import './styles/global.css';
 import { AppProvider } from './state';
@@ -15,7 +18,7 @@ import NotFound from './pages/NotFound';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
+    <Router>
       <AppProvider>
         <Layout>
           <Routes>
@@ -29,6 +32,6 @@ createRoot(document.getElementById('root')!).render(
           </Routes>
         </Layout>
       </AppProvider>
-    </BrowserRouter>
+    </Router>
   </StrictMode>,
 );
