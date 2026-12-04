@@ -3,14 +3,17 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Play } from 'lucide-react';
 import { PageHead, Notice, Disclosure, ClassBadge, Spinner } from '../components/ui';
 import { ContributionChart, HBarList, ProbabilityBar } from '../components/Charts';
-import { FEATURE_INFO, labelOf } from '../content/features';
+import { FEATURE_INFO, labelOf, describe, familyOf, topicOf } from '../content/features';
+import project from '../data/project.json';
 import { EXAMPLES, useApp, useExplanation } from '../state';
 import { predict } from '../lib/model';
-import { pctP, pct, num, signed, smart } from '../lib/format';
+import { num, signed, smart } from '../lib/format';
 import type { Explanation } from '../lib/explain';
 
 type Sel = 'analysis' | 'benigne' | 'maligne';
 const pts = (v: number) => `${signed(v * 100, 1)} pt`;
+const EDA = (project as any).eda;
+const MEANS = (EDA.features as any[]).map((f) => ({ m: f.maligne.mean, b: f.benigne.mean, all: (f.maligne.mean * EDA.maligne + f.benigne.mean * EDA.benigne) / EDA.total }));
 
 export default function Explicabilite() {
   const { analysis } = useApp();
@@ -87,27 +90,51 @@ function ExplanationView({ data, values }: { data: Explanation; values: number[]
   const rest = ranked.slice(10).reduce((s, r) => s + r.v, 0);
   const towardM = ranked.filter((r) => r.v > 0).slice(0, 5);
   const towardB = ranked.filter((r) => r.v < 0).slice(0, 5);
-  const totalAbs = ranked.reduce((s, r) => s + Math.abs(r.v), 0);
-  const top5Share = top5.reduce((s, r) => s + Math.abs(r.v), 0) / totalAbs;
   const malin = shap.fx >= 0.5;
-  const main = top5.filter((r) => (malin ? r.v > 0 : r.v < 0)).slice(0, 3).map((r) => labelOf(r.j).toLowerCase());
+  const conf = Math.max(shap.fx, 1 - shap.fx);
+  const confTxt = conf >= 0.9 ? 'une confiance élevée' : conf >= 0.7 ? 'une confiance modérée' : 'une confiance faible : le cas est proche de la limite';
+  const isHigh = (j: number) => values[j] > MEANS[j].all;
+  // Mesure « typique » du résultat : sa valeur est plus proche de la moyenne de la classe prédite
+  const typical = (j: number) => Math.abs(values[j] - (malin ? MEANS[j].m : MEANS[j].b)) < Math.abs(values[j] - (malin ? MEANS[j].b : MEANS[j].m));
+  const support = ranked.filter((r) => (malin ? r.v > 0 : r.v < 0));
+  const seen = new Set<string>();
+  const reasons = support.filter((r) => typical(r.j)).filter((r) => { const k = familyOf(r.j); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 3);
   const against = ranked.find((r) => (malin ? r.v < 0 : r.v > 0));
+  const supportSum = support.reduce((s, r) => s + Math.abs(r.v), 0);
+  const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  const other = malin ? 'bénignes' : 'malignes';
 
   return (
     <>
       <section className="card" aria-labelledby="interp">
         <span className="eyebrow">En résumé</span>
-        <h2 id="interp" style={{ fontSize: '1.3rem' }}>Ce qui a orienté ce résultat</h2>
+        <h2 id="interp" style={{ fontSize: '1.3rem' }}>Pourquoi ce résultat ?</h2>
         <div className="prose">
-          <p>
-            Sans rien savoir d’un cas, l’outil estime en moyenne à <strong>{pct(shap.baseValue)}</strong> la probabilité d’un profil malin.
-            Pour ce cas, après avoir examiné les cellules, il l’estime à <strong>{pctP(shap.fx)}</strong>.
+          <p style={{ fontSize: '1.05rem' }}>
+            L’outil a classé ce cas comme <strong className={malin ? 'txt-malin' : 'txt-benin'}>{malin ? 'malin' : 'bénin'}</strong>, avec {confTxt}.
           </p>
-          <p>
-            Ce résultat s’explique surtout par {main.length ? main.join(', ') : 'plusieurs mesures aux effets modérés'}.
-            Ensemble, les cinq mesures les plus influentes expliquent {pct(top5Share, 0)} de l’écart.
-            {against && <> À l’inverse, {labelOf(against.j).toLowerCase()} a légèrement tiré le résultat dans l’autre sens.</>}
-          </p>
+          <h3 style={{ fontSize: '1rem', marginTop: 20 }}>Ce qui l’a orienté vers ce résultat</h3>
+          <ul className="reasons">
+            {reasons.map((r) => (
+              <li key={r.j} style={{ borderLeftColor: malin ? "var(--rose)" : "var(--green)" }}>
+                <span>{cap(describe(r.j, isHigh(r.j)))}.</span>
+                <span className="small muted">
+                  {labelOf(r.j)} : <strong style={{ color: 'var(--ink)' }}>{smart(values[r.j])}</strong>, contre {smart(malin ? MEANS[r.j].b : MEANS[r.j].m)} en moyenne chez les tumeurs {other}.
+                </span>
+              </li>
+            ))}
+          </ul>
+          {against && (
+            <>
+              <h3 style={{ fontSize: '1rem', marginTop: 20 }}>Et dans l’autre sens ?</h3>
+              <p>
+                Dans le calcul de l’outil, une mesure a joué en sens inverse : {topicOf(against.j)} ({FEATURE_INFO[against.j].base.label.toLowerCase()}, {FEATURE_INFO[against.j].group.short}).
+                {' '}{Math.abs(against.v) < 0.25 * supportSum
+                  ? 'Son effet est resté faible et n’a pas modifié le résultat.'
+                  : 'Son effet est notable : le résultat doit être lu avec prudence.'}
+              </p>
+            </>
+          )}
         </div>
       </section>
 
